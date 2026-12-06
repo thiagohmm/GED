@@ -1,32 +1,33 @@
 package br.com.ged;
 
-import br.com.ged.audit.AuditController;
-import br.com.ged.audit.AuditEvent;
-import br.com.ged.audit.AuditEventService;
-import br.com.ged.backup.BackupProperties;
-import br.com.ged.backup.BackupService;
-import br.com.ged.backup.Sha256Utils;
-import br.com.ged.config.AuthenticatedUser;
-import br.com.ged.config.JwtAuthenticationFilter;
-import br.com.ged.config.JwtService;
-import br.com.ged.config.ProductionGuard;
-import br.com.ged.document.DocumentRepository;
-import br.com.ged.document.DocumentVersionRepository;
-import br.com.ged.document.StorageService;
-import br.com.ged.exception.BusinessException;
-import br.com.ged.integrity.IntegrityService;
-import br.com.ged.office.Office;
-import br.com.ged.office.OfficeRepository;
-import br.com.ged.project.ProjectRepository;
-import br.com.ged.search.ReindexService;
-import br.com.ged.tenant.TenantScope;
-import br.com.ged.user.ChangePasswordRequest;
-import br.com.ged.user.CreateUserRequest;
-import br.com.ged.user.Role;
-import br.com.ged.user.UpdateUserRequest;
-import br.com.ged.user.User;
-import br.com.ged.user.UserRepository;
-import br.com.ged.user.UserService;
+
+import br.com.ged.adapter.in.web.AuditController;
+import br.com.ged.domain.audit.AuditEvent;
+import br.com.ged.application.service.audit.AuditEventService;
+import br.com.ged.infrastructure.config.BackupProperties;
+import br.com.ged.application.service.backup.BackupService;
+import br.com.ged.infrastructure.support.Sha256Utils;
+import br.com.ged.infrastructure.security.AuthenticatedUser;
+import br.com.ged.infrastructure.security.JwtAuthenticationFilter;
+import br.com.ged.infrastructure.security.JwtService;
+import br.com.ged.infrastructure.config.ProductionGuard;
+import br.com.ged.application.port.out.DocumentPort;
+import br.com.ged.application.port.out.DocumentVersionPort;
+import br.com.ged.adapter.out.storage.LocalStorageAdapter;
+import br.com.ged.domain.exception.BusinessException;
+import br.com.ged.application.service.integrity.IntegrityService;
+import br.com.ged.domain.office.Office;
+import br.com.ged.application.port.out.OfficePort;
+import br.com.ged.application.port.out.ProjectPort;
+import br.com.ged.application.service.search.ReindexService;
+import br.com.ged.application.service.tenant.TenantScope;
+import br.com.ged.application.service.user.ChangePasswordRequest;
+import br.com.ged.application.service.user.CreateUserRequest;
+import br.com.ged.domain.user.Role;
+import br.com.ged.application.service.user.UpdateUserRequest;
+import br.com.ged.domain.user.User;
+import br.com.ged.application.port.out.UserPort;
+import br.com.ged.application.service.user.UserService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -109,7 +110,7 @@ class SecurityRegressionTest {
 
     @Test
     void tenantScopeBloqueiaContextoAnonimoEUsuarioSemEscritorio() {
-        TenantScope tenantScope = new TenantScope(mock(ProjectRepository.class));
+        TenantScope tenantScope = new TenantScope(mock(ProjectPort.class));
 
         assertFalse(tenantScope.canAccessOffice(1L));
         assertThrows(AccessDeniedException.class, tenantScope::currentOffice);
@@ -125,10 +126,10 @@ class SecurityRegressionTest {
 
     @Test
     void adminNaoCriaNemPromoveOutroAdminETrocaDeSenhaIncrementaTokenVersion() {
-        UserRepository userRepository = mock(UserRepository.class);
-        OfficeRepository officeRepository = mock(OfficeRepository.class);
+        UserPort userRepository = mock(UserPort.class);
+        OfficePort officeRepository = mock(OfficePort.class);
         AuditEventService auditEventService = mock(AuditEventService.class);
-        TenantScope tenantScope = new TenantScope(mock(ProjectRepository.class));
+        TenantScope tenantScope = new TenantScope(mock(ProjectPort.class));
         PasswordEncoder encoder = new BCryptPasswordEncoder();
         UserService userService = new UserService(userRepository, encoder, tenantScope, auditEventService, officeRepository);
 
@@ -159,8 +160,8 @@ class SecurityRegressionTest {
     @Test
     void filtroJwtRejeitaTokenAntigoAposTrocaDeSenhaEscritorioDesativadoETokenDoEditor() throws Exception {
         JwtService jwtService = new JwtService(SESSION_SECRET, EDITOR_SECRET, 720);
-        UserRepository userRepository = mock(UserRepository.class);
-        OfficeRepository officeRepository = mock(OfficeRepository.class);
+        UserPort userRepository = mock(UserPort.class);
+        OfficePort officeRepository = mock(OfficePort.class);
         JwtAuthenticationFilter filter = new JwtAuthenticationFilter(jwtService, userRepository, officeRepository);
 
         Office office = new Office("Escritorio Ativo");
@@ -213,11 +214,11 @@ class SecurityRegressionTest {
         props.setDir(tempDir.toString());
         BackupService backupService = new BackupService(
                 props,
-                new StorageService(tempDir.resolve("storage").toString()),
-                mock(UserRepository.class),
-                mock(OfficeRepository.class),
-                mock(DocumentRepository.class),
-                mock(DocumentVersionRepository.class),
+                new LocalStorageAdapter(tempDir.resolve("storage").toString()),
+                mock(UserPort.class),
+                mock(OfficePort.class),
+                mock(DocumentPort.class),
+                mock(DocumentVersionPort.class),
                 mock(AuditEventService.class),
                 mock(IntegrityService.class),
                 mock(ReindexService.class),

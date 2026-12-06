@@ -1,5 +1,5 @@
 import { Navigate } from "react-router-dom";
-import { useAuth } from "../auth/AuthContext";
+import { useAuth } from "./AuthContext";
 
 export function PrivateRoute({ roles = null, children }) {
   const { user } = useAuth();

@@ -1,10 +1,10 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { useAuth } from "../auth/AuthContext";
-import { canGeneratePetitions, canManageOffices, canManageUsers, canReview } from "../pages/model";
+import { useAuth } from "../../core/AuthContext";
+import { canGeneratePetitions, canManageOffices, canManageUsers, canReview } from "../../domain/model";
 import { useState } from "react";
 import { PasswordModal } from "./PasswordModal";
-import { changeOwnPassword } from "../api/ged";
-import { apiErrorMessage } from "../api/client";
+import { changeOwnPassword } from "../../api/ged";
+import { apiErrorMessage } from "../../api/client";
 
 export function AppFrame({ children }) {
   const { user, logout } = useAuth();

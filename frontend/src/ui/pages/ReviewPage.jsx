@@ -1,8 +1,8 @@
-import { addReviewComment, decideReview, documentDiff, reviewDetail } from "../api/ged";
-import { apiErrorMessage } from "../api/client";
-import { verdictLabel } from "./model";
+import { addReviewComment, decideReview, documentDiff, reviewDetail } from "../../api/ged";
+import { apiErrorMessage } from "../../api/client";
+import { verdictLabel } from "../../domain/model";
 import { DiffView } from "../components/DiffView";
-import { useAuth } from "../auth/AuthContext";
+import { useAuth } from "../../core/AuthContext";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 

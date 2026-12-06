@@ -1,6 +1,6 @@
-import { createUser, listOffices, listUsers, updateUser } from "../api/ged";
-import { apiErrorMessage } from "../api/client";
-import { useAuth } from "../auth/AuthContext";
+import { createUser, listOffices, listUsers, updateUser } from "../../api/ged";
+import { apiErrorMessage } from "../../api/client";
+import { useAuth } from "../../core/AuthContext";
 import { useEffect, useState } from "react";
 import { PasswordModal } from "../components/PasswordModal";
 

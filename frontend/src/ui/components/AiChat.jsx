@@ -1,5 +1,5 @@
-import { apiErrorMessage } from "../api/client";
-import { petitionChat } from "../api/ged";
+import { apiErrorMessage } from "../../api/client";
+import { petitionChat } from "../../api/ged";
 import { useEffect, useRef, useState } from "react";
 
 const PROVIDERS = [

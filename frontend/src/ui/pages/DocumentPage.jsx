@@ -9,9 +9,9 @@ import {
   downloadVersion,
   updateDocumentTags,
   uploadDocument
-} from "../api/ged";
-import { apiErrorMessage } from "../api/client";
-import { canGeneratePetitions, currentRole, isExcelOrWord, kindLabel, statusLabel, verdictLabel } from "./model";
+} from "../../api/ged";
+import { apiErrorMessage } from "../../api/client";
+import { canGeneratePetitions, currentRole, isExcelOrWord, kindLabel, statusLabel, verdictLabel } from "../../domain/model";
 import { DiffView } from "../components/DiffView";
 import { AiChat } from "../components/AiChat";
 import { promptDialog } from "../components/Dialog";

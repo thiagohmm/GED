@@ -1,4 +1,4 @@
-import { useAuth } from "../auth/AuthContext";
+import { useAuth } from "../../core/AuthContext";
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 

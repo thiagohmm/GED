@@ -1,6 +1,6 @@
-import { searchDocuments, searchFilterOptions } from "../api/ged";
-import { apiErrorMessage } from "../api/client";
-import { kindLabel, statusLabel } from "./model";
+import { searchDocuments, searchFilterOptions } from "../../api/ged";
+import { apiErrorMessage } from "../../api/client";
+import { kindLabel, statusLabel } from "../../domain/model";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 

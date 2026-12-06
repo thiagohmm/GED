@@ -10,12 +10,12 @@ import { assignRootFolder, createFolder, createProject,
   moveFolder,
   renameFolder,
   uploadDocument
-} from "../api/ged";
-import { apiErrorMessage } from "../api/client";
-import { kindLabel, statusLabel } from "./model";
+} from "../../api/ged";
+import { apiErrorMessage } from "../../api/client";
+import { kindLabel, statusLabel } from "../../domain/model";
 import { confirmDialog, promptDialog } from "../components/Dialog";
 import { DOC_MIME, FolderTree } from "../components/FolderTree";
-import { useAuth } from "../auth/AuthContext";
+import { useAuth } from "../../core/AuthContext";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 

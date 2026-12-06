@@ -1,6 +1,6 @@
-import { reviewQueue } from "../api/ged";
-import { apiErrorMessage } from "../api/client";
-import { statusLabel, verdictLabel } from "./model";
+import { reviewQueue } from "../../api/ged";
+import { apiErrorMessage } from "../../api/client";
+import { statusLabel, verdictLabel } from "../../domain/model";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 

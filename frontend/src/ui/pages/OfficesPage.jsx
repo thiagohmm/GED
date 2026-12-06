@@ -4,8 +4,8 @@ import {
   deleteOffice,
   listOffices,
   updateOffice,
-} from "../api/ged";
-import { apiErrorMessage } from "../api/client";
+} from "../../api/ged";
+import { apiErrorMessage } from "../../api/client";
 import { useEffect, useState } from "react";
 import { PasswordModal } from "../components/PasswordModal";
 import { confirmDialog } from "../components/Dialog";

@@ -1,16 +1,16 @@
-import { AdminUsersPage } from "./pages/AdminUsersPage";
-import { DocumentPage } from "./pages/DocumentPage";
-import { ExplorerPage } from "./pages/ExplorerPage";
-import { LoginPage } from "./pages/LoginPage";
-import { OfficesPage } from "./pages/OfficesPage";
-import { PetitionsPage } from "./pages/PetitionsPage";
-import { ReviewsPage } from "./pages/ReviewsPage";
-import { ReviewPage } from "./pages/ReviewPage";
-import { SearchPage } from "./pages/SearchPage";
-import { AppFrame } from "./components/Navbar";
-import { DialogHost } from "./components/Dialog";
-import { PrivateRoute } from "./components/PrivateRoute";
-import { useAuth } from "./auth/AuthContext";
+import { AdminUsersPage } from "./ui/pages/AdminUsersPage";
+import { DocumentPage } from "./ui/pages/DocumentPage";
+import { ExplorerPage } from "./ui/pages/ExplorerPage";
+import { LoginPage } from "./ui/pages/LoginPage";
+import { OfficesPage } from "./ui/pages/OfficesPage";
+import { PetitionsPage } from "./ui/pages/PetitionsPage";
+import { ReviewsPage } from "./ui/pages/ReviewsPage";
+import { ReviewPage } from "./ui/pages/ReviewPage";
+import { SearchPage } from "./ui/pages/SearchPage";
+import { AppFrame } from "./ui/components/Navbar";
+import { DialogHost } from "./ui/components/Dialog";
+import { PrivateRoute } from "./core/PrivateRoute";
+import { useAuth } from "./core/AuthContext";
 import { Navigate, Route, Routes } from "react-router-dom";
 
 export function App() {

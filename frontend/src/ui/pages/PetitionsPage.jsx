@@ -1,5 +1,5 @@
-import { folderTree, generatePetition, listProjects } from "../api/ged";
-import { apiErrorMessage } from "../api/client";
+import { folderTree, generatePetition, listProjects } from "../../api/ged";
+import { apiErrorMessage } from "../../api/client";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AiChat } from "../components/AiChat";

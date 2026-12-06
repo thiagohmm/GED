@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { documentDetail, editorConfig } from "../api/ged";
-import { apiErrorMessage } from "../api/client";
+import { documentDetail, editorConfig } from "../../api/ged";
+import { apiErrorMessage } from "../../api/client";
 
 const RETRY_INTERVAL_MS = 5000;
 const MAX_RETRIES = 36;

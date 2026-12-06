@@ -99,6 +99,19 @@ public class DocumentEditorService {
         Map<String, Object> editorUser = Map.of("id", username, "name", username);
         Map<String, Object> editorConfig = new LinkedHashMap<>();
         editorConfig.put("mode", edit ? "edit" : "view");
+        if (!edit) {
+            // Somente visualizacao: oculta a barra superior (menus Arquivo/Exibir/plugins)
+            // e os elementos de marca/feedback do Document Server.
+            Map<String, Object> customization = new LinkedHashMap<>();
+            customization.put("compactHeader", true);
+            customization.put("goback", false);
+            customization.put("feedback", false);
+            customization.put("languages", false);
+            customization.put("help", false);
+            customization.put("about", false);
+            customization.put("logo", false);
+            editorConfig.put("customization", customization);
+        }
         if (edit) {
             editorConfig.put("callbackUrl", publicBackendUrl + "/api/editor/callback/" + documentId
                     + "?token=" + sessionToken(document, version, username, resourceOfficeId, key, expires));

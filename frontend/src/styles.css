@@ -903,6 +903,7 @@ input[type="file"]::file-selector-button:hover {
 .badge-image { background: #f3ebfd; color: #6d28a4; }
 
 .badge.editando { background: #eef0f6; color: #4a5268; }
+.badge.view { background: var(--info-soft); color: var(--info); }
 .badge.em_revisao, .badge.pendente { background: var(--warning-soft); color: var(--warning); }
 .badge.pronto_para_protocolo { background: var(--info-soft); color: var(--info); }
 .badge.aprovado { background: var(--success-soft); color: var(--success); }

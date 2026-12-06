@@ -192,17 +192,10 @@ export function DocumentPage() {
       </div>
 
       {(document.kind === "WORD" || document.kind === "EXCEL" || document.kind === "PDF") && (
-        document.status === "EDITANDO" ? (
-          <div className="panel-card">
-            <h2>Visualizar e editar</h2>
-            <OnlyOfficeEditor documentId={id} currentVersion={document.currentVersion} mode="edit" onSaved={refreshAfterEdit} onError={reportEditorError} />
-          </div>
-        ) : (
-          <div className="panel-card">
-            <h2>Visualizar</h2>
-            <OnlyOfficeEditor documentId={id} currentVersion={document.currentVersion} mode="view" onError={reportEditorError} />
-          </div>
-        )
+        <div className="panel-card">
+          <h2>Visualizar <span className="badge view">v{document.currentVersion} (atual)</span></h2>
+          <OnlyOfficeEditor key={`view-${document.currentVersion}`} documentId={id} currentVersion={document.currentVersion} mode="view" onError={reportEditorError} />
+        </div>
       )}
       {document.kind === "IMAGE" && (
         <div className="panel-card image-preview-card">

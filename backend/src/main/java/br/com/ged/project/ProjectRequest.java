@@ -5,5 +5,10 @@ import jakarta.validation.constraints.Size;
 
 public record ProjectRequest(
         @NotBlank @Size(max = 120) String name,
-        Long officeId) {
+        Long officeId,
+        Long assignedAttorneyId) {
+
+    public ProjectRequest(String name, Long officeId) {
+        this(name, officeId, null);
+    }
 }

@@ -1,11 +1,17 @@
 package br.com.ged.project;
 
+import br.com.ged.audit.AuditEventService;
 import br.com.ged.exception.BusinessException;
 import br.com.ged.exception.ConflictException;
 import br.com.ged.exception.NotFoundException;
+import br.com.ged.folder.Folder;
+import br.com.ged.folder.FolderRepository;
 import br.com.ged.office.Office;
 import br.com.ged.office.OfficeRepository;
 import br.com.ged.tenant.TenantScope;
+import br.com.ged.user.Role;
+import br.com.ged.user.User;
+import br.com.ged.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,9 +23,14 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class ProjectService {
 
+    public static final String CLIENT_ROOT_FOLDER_NAME = "Documentos";
+
     private final ProjectRepository projectRepository;
     private final OfficeRepository officeRepository;
+    private final FolderRepository folderRepository;
+    private final UserRepository userRepository;
     private final TenantScope tenantScope;
+    private final AuditEventService auditEventService;
 
     @Transactional(readOnly = true)
     public List<ProjectResponse> list() {
@@ -30,6 +41,10 @@ public class ProjectService {
         return projects.stream().map(ProjectResponse::from).toList();
     }
 
+    /**
+     * Cadastra o cliente (projeto) e ja cria a pasta raiz "Documentos" atrelada
+     * a ele, opcionalmente distribuida a um advogado responsavel.
+     */
     @Transactional
     public ProjectResponse create(ProjectRequest request) {
         String name = request.name().strip();
@@ -37,7 +52,31 @@ public class ProjectService {
         if (projectRepository.findByOfficeIdAndNameIgnoreCase(officeId, name).isPresent()) {
             throw new ConflictException("Ja existe um projeto com este nome neste escritorio.");
         }
-        return ProjectResponse.from(projectRepository.save(new Project(name, officeId)));
+        Project project = projectRepository.save(new Project(name, officeId));
+        User attorney = resolveAttorney(request.assignedAttorneyId(), officeId);
+        Folder root = new Folder(CLIENT_ROOT_FOLDER_NAME, null, null);
+        root.setProject(project);
+        root.setAssignedAttorney(attorney);
+        Folder savedRoot = folderRepository.save(root);
+        auditEventService.record("CLIENT_CREATE", "PROJECT", String.valueOf(project.getId()),
+                AuditEventService.details("name", name, "rootFolderId", savedRoot.getId(),
+                        "attorneyId", attorney == null ? null : attorney.getId()));
+        return ProjectResponse.from(project);
+    }
+
+    private User resolveAttorney(Long attorneyId, Long officeId) {
+        if (attorneyId == null) {
+            return null;
+        }
+        User attorney = userRepository.findById(attorneyId)
+                .orElseThrow(() -> new NotFoundException("Advogado nao encontrado."));
+        if (attorney.getRole() != Role.ADVOGADO || !attorney.isEnabled()) {
+            throw new BusinessException("Selecione um advogado ativo.");
+        }
+        if (!officeId.equals(attorney.getOfficeId())) {
+            throw new BusinessException("O advogado precisa pertencer ao mesmo escritorio do cliente.");
+        }
+        return attorney;
     }
 
     private Long resolveOffice(Long requestedOfficeId) {

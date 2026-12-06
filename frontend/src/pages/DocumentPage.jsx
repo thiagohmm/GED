@@ -11,8 +11,10 @@ import {
   uploadDocument
 } from "../api/ged";
 import { apiErrorMessage } from "../api/client";
-import { isExcelOrWord, kindLabel, statusLabel, verdictLabel } from "./model";
+import { canGeneratePetitions, currentRole, isExcelOrWord, kindLabel, statusLabel, verdictLabel } from "./model";
 import { DiffView } from "../components/DiffView";
+import { AiChat } from "../components/AiChat";
+import { promptDialog } from "../components/Dialog";
 import { OnlyOfficeEditor } from "../components/OnlyOfficeEditor";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -29,6 +31,7 @@ export function DocumentPage() {
   const [error, setError] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
   const [tagsInput, setTagsInput] = useState("");
+  const [chatProvider, setChatProvider] = useState("deepseek");
   const loadSeqRef = useRef(0);
 
   const load = useCallback(async () => {
@@ -135,10 +138,11 @@ export function DocumentPage() {
   }
 
   async function handleTransition(target) {
-    const note = window.prompt(
-      `Observação sobre a transição para "${statusLabel(target)}" (opcional; deixe em branco e confirme):`,
-      ""
-    );
+    const note = await promptDialog({
+      title: `Mover para "${statusLabel(target)}"`,
+      message: "Observação sobre a transição (opcional; deixe em branco e confirme):",
+      placeholder: "Ex.: Pedido de revisão do parceiro"
+    });
     if (note === null) {
       return;
     }
@@ -371,6 +375,30 @@ export function DocumentPage() {
           </tbody>
         </table>
       </div>
+
+      {(document.kind === "WORD" || document.kind === "EXCEL" || document.kind === "PDF") && canGeneratePetitions(currentRole()) && (
+        <div className="panel-card">
+          <h2>Assistente IA</h2>
+          <p className="muted small">
+            Converse com a IA para corrigir este documento a qualquer momento: cada pedido vira uma
+            nova versão no histórico acima (a IA só consegue editar documentos com texto extraível —
+            Word, Excel e PDF).
+          </p>
+          <AiChat
+            documentId={id}
+            provider={chatProvider}
+            onProviderChange={setChatProvider}
+            showProviderSelect
+            onDocumentUpdated={load}
+            emptyHint="Peça uma correção neste documento e a IA aplica direto no arquivo, gerando uma nova versão."
+            quickSuggestions={[
+              "Revise a ortografia e a gramática",
+              "Torne o texto mais formal",
+              "Resuma parágrafos longos sem perder informação"
+            ]}
+          />
+        </div>
+      )}
     </section>
   );
 }

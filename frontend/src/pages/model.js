@@ -47,4 +47,21 @@ export function canManageOffices(role) {
   return role === "SUPER_ADMIN";
 }
 
+export function canGeneratePetitions(role) {
+  return [
+    "ADMIN",
+    "PROTOCOLADOR",
+    "ADVOGADO",
+    "SUPER_ADMIN"
+  ].includes(role);
+}
+
+export function currentRole() {
+  try {
+    return JSON.parse(localStorage.getItem("ged.user") || "{}").role;
+  } catch {
+    return null;
+  }
+}
+
 export const ALL_STATUSES = Object.keys(STATUS_LABELS);

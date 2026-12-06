@@ -8,6 +8,7 @@ import {
 import { apiErrorMessage } from "../api/client";
 import { useEffect, useState } from "react";
 import { PasswordModal } from "../components/PasswordModal";
+import { confirmDialog } from "../components/Dialog";
 
 export function OfficesPage() {
   const [offices, setOffices] = useState([]);
@@ -67,7 +68,13 @@ export function OfficesPage() {
   }
 
   async function handleDelete(office) {
-    if (!window.confirm(`Excluir o escritorio "${office.name}"? Pastas, projetos e usuarios do escritorio ficam inacessiveis.`)) {
+    const ok = await confirmDialog({
+      title: "Excluir escritório",
+      message: `Excluir o escritório "${office.name}"? Pastas, projetos e usuários do escritório ficam inacessíveis.`,
+      confirmLabel: "Excluir escritório",
+      danger: true
+    });
+    if (!ok) {
       return;
     }
     try {

@@ -40,6 +40,18 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
+  agent:
+    build: ./agent
+    container_name: ged-agent
+    environment:
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AGENT_SHARED_SECRET: ${GED_PETITION_SHARED_SECRET:-}
+    ports:
+      - "127.0.0.1:8000:8000"
+
 volumes:
   ged-pgdata:
   ged-esdata:

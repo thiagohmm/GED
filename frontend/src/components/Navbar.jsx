@@ -1,6 +1,6 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
-import { canManageOffices, canManageUsers, canReview } from "../pages/model";
+import { canGeneratePetitions, canManageOffices, canManageUsers, canReview } from "../pages/model";
 import { useState } from "react";
 import { PasswordModal } from "./PasswordModal";
 import { changeOwnPassword } from "../api/ged";
@@ -47,6 +47,7 @@ export function AppFrame({ children }) {
         <p className="rail-label">Navegação</p>
         <nav className="rail-nav">
           <NavLink to="/" className="nav-link" end>Documentos</NavLink>
+          {canGeneratePetitions(user.role) && <NavLink to="/petitions" className="nav-link">Iniciais IA</NavLink>}
           {canReview(user.role) && <NavLink to="/reviews" className="nav-link">Revisões</NavLink>}
           {canManageUsers(user.role) && <NavLink to="/admin/users" className="nav-link">Usuários</NavLink>}
           {canManageOffices(user.role) && <NavLink to="/admin/offices" className="nav-link">Escritórios</NavLink>}

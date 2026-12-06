@@ -108,6 +108,16 @@ Consulta (SUPER_ADMIN): `GET /api/admin/audit?action=...&userName=...&from=...&t
 
 `GET /api/admin/integrity` (SUPER_ADMIN) verifica, para todas as versões: existência do arquivo em disco e coincidência do SHA-256 armazenado. Responde `{allOk, issues:[{documentId, versionId, problem: ARQUIVO_INEXISTENTE|HASH_DIFERENTE}]}` e grava o resultado na auditoria.
 
+## Iniciais com IA (agente de petições)
+
+O módulo `agent/` é um serviço Python (FastAPI) que gera **petições iniciais trabalhistas** no modelo do escritório (`inicial.docx`) usando DeepSeek, OpenAI (ChatGPT), Gemini ou Claude, e permite **corrigir o arquivo diretamente por chat** — cada instrução cria uma nova versão do documento no GED (com histórico, diff e fluxo de revisão normalmente).
+
+- **UI**: menu **Iniciais IA** (`/petitions`) — selecione a pasta, o provedor, informe o JSON do caso e gere; depois converse para corrigir.
+- **API**: `POST /api/petitions/generate {folderId, name, provider, model?, caseData}` e `POST /api/petitions/documents/{id}/chat {provider, instruction, history?}` (ADMIN/PROTOCOLADOR/ADVOGADO/SUPER_ADMIN).
+- **Agente**: `cd agent && pip install -r requirements.txt && uvicorn agent.server:app --port 8000` (ou `docker compose up -d agent`). Configure ao menos uma chave: `DEEPSEEK_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` ou `ANTHROPIC_API_KEY`.
+- **Backend**: aponta para o agente via `GED_PETITION_AGENT_URL` (padrão `http://localhost:8000`); use `GED_PETITION_SHARED_SECRET` (+ `AGENT_SHARED_SECRET` no agente) para autenticar as chamadas internas; desative com `GED_PETITION_ENABLED=false`.
+- **Schema do caso** (campos exigidos): vara/cidade, partes (reclamante, advogado, reclamada com documentos), rito, vínculo (admissão, função, salário, jornada), teses de mérito (fatos + fundamentos legais/súmulas) e pedidos com valores — detalhes e exemplo completo em `agent/README.md` e `agent/examples/caso_exemplo.json`.
+
 ## Pré-requisitos
 
 - JDK 25 com `javac`
@@ -123,6 +133,7 @@ cp .env.example .env        # padrões de dev; ajuste se necessário
 docker compose up -d        # Postgres + Elasticsearch (+ OnlyOffice opcional)
 cd backend && mvn spring-boot:run   # porta 8080
 cd frontend && npm install && npm run dev  # porta 5173
+cd agent && pip install -r requirements.txt && uvicorn agent.server:app --port 8000  # opcional: Iniciais IA
 ```
 
 Acesse **http://localhost:5173** e faça login com `admin / admin123` (escritório dev) ou `root / admin123` (SUPER_ADMIN).
@@ -162,6 +173,7 @@ mvn -f backend/pom.xml test
 - PDF/Imagem: um por nome (409 em duplicidade); PDF indexado por texto (PDFBox); foto indexada por nome/caminho.
 - Reindex do Elasticsearch: automático no startup quando o índice estiver vazio; mudanças de status atualizam o status indexado sem gerar versão de arquivo. Falha do ES não derruba o app (busca responde 503). `POST /api/admin/reindex` reconstrói o índice inteiro (SUPER_ADMIN).
 - Nome de projeto é único **por escritório** (`uk_projects_office_name`).
+- Cada **cliente** (projeto) cadastrado cria automaticamente a pasta raiz "Documentos" atrelada a ele, com advogado responsável opcional (definível depois na tela do acervo).
 
 ## Configurações (env)
 
@@ -183,7 +195,7 @@ mvn -f backend/pom.xml test
 
 ## API REST (`/api`)
 
-Auth: `POST /auth/login` · Usuários: `GET/POST /users`, `PATCH /users/{id}` (ADMIN/SUPER_ADMIN; SUPER_ADMIN vê/gerencia todos os escritórios) · Escritórios (SUPER_ADMIN): `GET/POST /admin/offices`, `PATCH/DELETE /admin/offices/{id}`, `POST /admin/offices/{id}/admin` · Pastas: `GET /folders/tree`, `POST /folders`, `PATCH/DELETE /folders/{id}` (ADMIN/PROTOCOLADOR/SUPER_ADMIN) · Documentos: `POST/GET /folders/{id}/documents`, `GET /documents/{id}` (+`allowedTransitions`), `GET /documents/{id}/versions`, `GET /documents/{id}/status-history`, `GET /documents/{id}/diff?from&to`, `GET /versions/{id}/download`, `DELETE /documents/{id}` · **Status**: `POST /documents/{id}/status {to, note?}` (registra histórico sem criar versão de arquivo) · **Revisões**: `GET /reviews/queue` (REVISOR/ADMIN/SUPER_ADMIN), `GET /reviews/{id}`, `POST /reviews/{id}/comments {body, diffLineIndex?, diffLineContent?}`, `POST /reviews/{id}/decide {verdict, summary?}`, `GET /documents/{id}/reviews` · **Busca**: `GET /search?q=...&status=...` (+`/search/filters`) · **Auditoria**: `GET /admin/audit` (SUPER_ADMIN) · **Integridade**: `GET /admin/integrity` (SUPER_ADMIN) · **Backup**: `GET/POST /admin/backups`, `POST /admin/backups/{name}/verify`, `POST /admin/restore`, `DELETE /admin/backups/{name}` · **Reindex**: `POST /admin/reindex` (SUPER_ADMIN).
+Auth: `POST /auth/login` · Usuários: `GET/POST /users`, `PATCH /users/{id}` (ADMIN/SUPER_ADMIN; SUPER_ADMIN vê/gerencia todos os escritórios) · Escritórios (SUPER_ADMIN): `GET/POST /admin/offices`, `PATCH/DELETE /admin/offices/{id}`, `POST /admin/offices/{id}/admin` · Pastas: `GET /folders/tree`, `POST /folders`, `PATCH/DELETE /folders/{id}` (ADMIN/PROTOCOLADOR/SUPER_ADMIN) · Documentos: `POST/GET /folders/{id}/documents`, `GET /documents/{id}` (+`allowedTransitions`), `GET /documents/{id}/versions`, `GET /documents/{id}/status-history`, `GET /documents/{id}/diff?from&to`, `GET /versions/{id}/download`, `DELETE /documents/{id}` · **Status**: `POST /documents/{id}/status {to, note?}` (registra histórico sem criar versão de arquivo) · **Revisões**: `GET /reviews/queue` (REVISOR/ADMIN/SUPER_ADMIN), `GET /reviews/{id}`, `POST /reviews/{id}/comments {body, diffLineIndex?, diffLineContent?}`, `POST /reviews/{id}/decide {verdict, summary?}`, `GET /documents/{id}/reviews` · **Busca**: `GET /search?q=...&status=...` (+`/search/filters`) · **Iniciais IA**: `POST /petitions/generate`, `POST /petitions/documents/{id}/chat` (ADMIN/PROTOCOLADOR/ADVOGADO/SUPER_ADMIN) · **Auditoria**: `GET /admin/audit` (SUPER_ADMIN) · **Integridade**: `GET /admin/integrity` (SUPER_ADMIN) · **Backup**: `GET/POST /admin/backups`, `POST /admin/backups/{name}/verify`, `POST /admin/restore`, `DELETE /admin/backups/{name}` · **Reindex**: `POST /admin/reindex` (SUPER_ADMIN).
 
 Erros: `{status, message}` (400/401/403/404/409/413/503). Editor: `GET /editor/documents/{id}/config?mode=view|edit` (view: Word/Excel/PDF em qualquer status; edit: somente em `EDITANDO`), `GET /editor/versions/{id}/file?token=...`, `POST /editor/callback/{documentId}?token=...`.
 

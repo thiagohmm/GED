@@ -33,6 +33,11 @@ ged:
     jwt-secret: ${GED_EDITOR_JWT_SECRET:}
     document-server-url: ${GED_EDITOR_URL:http://localhost:8090}
     public-backend-url: ${GED_EDITOR_PUBLIC_BACKEND_URL:http://host.docker.internal:8080}
+  petition:
+    enabled: ${GED_PETITION_ENABLED:true}
+    agent-url: ${GED_PETITION_AGENT_URL:http://localhost:8000}
+    timeout-seconds: ${GED_PETITION_TIMEOUT_SECONDS:300}
+    shared-secret: ${GED_PETITION_SHARED_SECRET:}
   backup:
     dir: ${GED_BACKUP_DIR:backups}
     pg-bin-dir: ${GED_PGBIN_DIR:}

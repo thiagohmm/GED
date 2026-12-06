@@ -4,6 +4,10 @@ node_modules/
 dist/
 storage/
 backups/
+__pycache__/
+*.pyc
+agent/.venv/
+agent/out/
 
 # Logs e IDE
 *.log

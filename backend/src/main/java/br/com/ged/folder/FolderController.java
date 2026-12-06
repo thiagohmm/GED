@@ -58,7 +58,7 @@ public class FolderController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PreAuthorize("hasAnyRole('ADMIN','PROTOCOLADOR','SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','PROTOCOLADOR','ADVOGADO','SUPER_ADMIN')")
     public void delete(@PathVariable Long id) {
         folderService.delete(id);
     }

@@ -13,6 +13,7 @@ import { assignRootFolder, createFolder, createProject,
 } from "../api/ged";
 import { apiErrorMessage } from "../api/client";
 import { kindLabel, statusLabel } from "./model";
+import { confirmDialog, promptDialog } from "../components/Dialog";
 import { DOC_MIME, FolderTree } from "../components/FolderTree";
 import { useAuth } from "../auth/AuthContext";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -41,6 +42,7 @@ export function ExplorerPage() {
   const [attorneyId, setAttorneyId] = useState("");
   const [projectName, setProjectName] = useState("");
   const [projectOfficeId, setProjectOfficeId] = useState("");
+  const [clientAttorneyId, setClientAttorneyId] = useState("");
   const [offices, setOffices] = useState([]);
   const [assignmentFolder, setAssignmentFolder] = useState(null);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
@@ -104,7 +106,11 @@ export function ExplorerPage() {
   }
 
   async function handleRename(folder) {
-    const name = window.prompt("Novo nome da pasta:", folder.name);
+    const name = await promptDialog({
+      title: "Renomear pasta",
+      message: `Novo nome para a pasta "${folder.name}":`,
+      initialValue: folder.name
+    });
     if (!name || !name.trim()) {
       return;
     }
@@ -121,7 +127,13 @@ export function ExplorerPage() {
   }
 
   async function handleDeleteFolder(folder) {
-    if (!window.confirm(`Excluir a pasta "${folder.name}"? A pasta precisa estar vazia.`)) {
+    const ok = await confirmDialog({
+      title: "Excluir pasta",
+      message: `Excluir a pasta "${folder.name}"? A pasta precisa estar vazia.`,
+      confirmLabel: "Excluir pasta",
+      danger: true
+    });
+    if (!ok) {
       return;
     }
     try {
@@ -165,10 +177,16 @@ export function ExplorerPage() {
       return;
     }
     try {
-      const created = await createProject(projectName.trim(), isSuperAdmin ? Number(projectOfficeId) : undefined);
+      const created = await createProject(
+        projectName.trim(),
+        isSuperAdmin ? Number(projectOfficeId) : undefined,
+        clientAttorneyId ? Number(clientAttorneyId) : undefined
+      );
       setProjects((items) => [...items, created].sort((a, b) => a.name.localeCompare(b.name)));
       setProjectId(String(created.id));
       setProjectName("");
+      setNotice(`Cliente "${created.name}" cadastrado com a pasta "Documentos" criada para ele.`);
+      await loadTree();
     } catch (projectError) {
       setError(apiErrorMessage(projectError));
     }
@@ -330,7 +348,13 @@ export function ExplorerPage() {
   }
 
   async function handleDeleteDocument(documentItem) {
-    if (!window.confirm(`Excluir "${documentItem.name}" e todas as versoes?`)) {
+    const ok = await confirmDialog({
+      title: "Excluir documento",
+      message: `Excluir "${documentItem.name}" e todas as versoes? Esta ação não pode ser desfeita.`,
+      confirmLabel: "Excluir",
+      danger: true
+    });
+    if (!ok) {
       return;
     }
     try {
@@ -385,6 +409,30 @@ export function ExplorerPage() {
         <div className="panel-card">
           <h2>Pastas</h2>
           {canManageRoots && <div className="root-folder-form">
+            <strong>Novo cliente</strong>
+            <p className="muted small" style={{ margin: "4px 0 8px" }}>
+              Ao cadastrar um cliente, a pasta "Documentos" é criada automaticamente para ele.
+              O advogado responsável é opcional e pode ser definido depois.
+            </p>
+            <div className="inline-form">
+              <input placeholder="Nome do cliente *" value={projectName} onChange={(event) => setProjectName(event.target.value)}
+                onKeyDown={(event) => event.key === "Enter" && handleCreateProject()} />
+              <select aria-label="Advogado responsável pelo cliente" value={clientAttorneyId} onChange={(event) => setClientAttorneyId(event.target.value)}>
+                <option value="">Advogado responsável (opcional)</option>
+                {attorneys.map((attorney) => <option key={attorney.id} value={attorney.id}>{attorney.username}</option>)}
+              </select>
+              {isSuperAdmin && (
+                <select aria-label="Escritório do projeto" value={projectOfficeId} onChange={(event) => setProjectOfficeId(event.target.value)}>
+                  <option value="">Escritório</option>
+                  {offices.map((office) => <option key={office.id} value={office.id}>{office.name}</option>)}
+                </select>
+              )}
+              <button type="button" className="btn btn-primary" disabled={!projectName.trim() || (isSuperAdmin && !projectOfficeId)} onClick={handleCreateProject}>
+                Cadastrar cliente
+              </button>
+            </div>
+          </div>}
+          {canManageRoots && <div className="root-folder-form">
             <strong>Nova pasta de projeto na raiz</strong>
             <input placeholder="Nome da pasta raiz" value={newFolderName} onChange={(event) => setNewFolderName(event.target.value)} />
             <select aria-label="Projeto" value={projectId} onChange={(event) => setProjectId(event.target.value)}>
@@ -396,23 +444,6 @@ export function ExplorerPage() {
               {attorneys.map((attorney) => <option key={attorney.id} value={attorney.id}>{attorney.username}</option>)}
             </select>
             <button type="button" className="btn btn-primary" disabled={!newFolderName.trim() || !projectId || !attorneyId} onClick={() => handleCreateFolder(false)}>Criar pasta raiz</button>
-            <div className="inline-form">
-              <input placeholder="Cadastrar projeto" value={projectName} onChange={(event) => setProjectName(event.target.value)} />
-              {isSuperAdmin && (
-                <select aria-label="Escritório do projeto" value={projectOfficeId} onChange={(event) => setProjectOfficeId(event.target.value)}>
-                  <option value="">Escritório</option>
-                  {offices.map((office) => <option key={office.id} value={office.id}>{office.name}</option>)}
-                </select>
-              )}
-              <button
-                type="button"
-                className="btn"
-                disabled={!projectName.trim() || (isSuperAdmin && !projectOfficeId)}
-                onClick={handleCreateProject}
-              >
-                Adicionar projeto
-              </button>
-            </div>
           </div>}
           <div className="inline-form">
             <input

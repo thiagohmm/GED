@@ -20,8 +20,12 @@ export async function listProjects() {
   return data;
 }
 
-export async function createProject(name, officeId) {
-  const { data } = await api.post("/projects", { name, officeId: officeId ?? undefined });
+export async function createProject(name, officeId, attorneyId) {
+  const { data } = await api.post("/projects", {
+    name,
+    officeId: officeId ?? undefined,
+    assignedAttorneyId: attorneyId ?? undefined
+  });
   return data;
 }
 
@@ -199,5 +203,15 @@ export async function deleteOffice(id) {
 
 export async function createOfficeAdmin(officeId, username, password) {
   const { data } = await api.post(`/admin/offices/${officeId}/admin`, { username, password });
+  return data;
+}
+
+export async function generatePetition(payload) {
+  const { data } = await api.post("/petitions/generate", payload, { timeout: 300000 });
+  return data;
+}
+
+export async function petitionChat(documentId, payload) {
+  const { data } = await api.post(`/petitions/documents/${documentId}/chat`, payload, { timeout: 300000 });
   return data;
 }

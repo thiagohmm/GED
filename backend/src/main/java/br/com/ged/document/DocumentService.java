@@ -307,6 +307,11 @@ public class DocumentService {
 
     @Transactional
     public DocumentResponse saveEditedVersion(Long documentId, byte[] content, String username) {
+        return saveEditedVersion(documentId, content, username, "Editado no GED");
+    }
+
+    @Transactional
+    public DocumentResponse saveEditedVersion(Long documentId, byte[] content, String username, String changeDescription) {
         Document document = findByIdForUpdate(documentId);
         if (document.getKind() != DocumentKind.WORD && document.getKind() != DocumentKind.EXCEL
                 && document.getKind() != DocumentKind.PDF) {
@@ -322,7 +327,7 @@ public class DocumentService {
             return DocumentResponse.from(document);
         }
         DocumentVersion version = new DocumentVersion(document, versionNumber, stored.relativePath(),
-                stored.sizeBytes(), stored.sha256(), "Editado no GED", username);
+                stored.sizeBytes(), stored.sha256(), changeDescription, username);
         version.setStatus(document.getStatus());
         try {
             attachAnalysis(version, Optional.of(previous));
@@ -336,6 +341,48 @@ public class DocumentService {
         supersedePendingReview(document, versionNumber, username);
         searchGateway.indexVersion(version, folderPathOf(document));
         return DocumentResponse.from(document);
+    }
+
+    @Transactional
+    public DocumentResponse createGeneratedDocument(Long folderId, String documentName, byte[] content,
+                                                    String changeDescription, String username) {
+        Folder folder = folderService.findById(folderId);
+        tenantScope.requireAccessToFolder(folder);
+        String name = sanitizeFileName(documentName);
+        DocumentKind kind = DocumentKind.fromFileName(name)
+                .orElseThrow(() -> new InvalidFileTypeException(name));
+        validateBytesSignature(kind, name, content);
+        documentRepository.findByFolderIdAndNameIgnoreCase(folderId, name)
+                .ifPresent(conflicting -> {
+                    throw new ConflictException("Ja existe um documento com este nome na pasta destino.");
+                });
+        Document document = documentRepository.saveAndFlush(new Document(folder, name, kind, username));
+        StoredFile stored = storageService.store(document.getId(), 1, name, content);
+        DocumentVersion version = new DocumentVersion(document, 1, stored.relativePath(),
+                stored.sizeBytes(), stored.sha256(), cleanChangeDescription(changeDescription), username);
+        version.setStatus(document.getStatus());
+        try {
+            attachAnalysis(version, Optional.empty());
+            versionRepository.save(version);
+        } catch (RuntimeException exception) {
+            storageService.deleteStoredFile(stored.relativePath());
+            throw exception;
+        }
+        document.getVersions().add(version);
+        document.setCurrentVersion(1);
+        searchGateway.indexVersion(version, folderPathOf(document));
+        return DocumentResponse.from(document);
+    }
+
+    @Transactional(readOnly = true)
+    public String currentText(Long documentId) {
+        Document document = findById(documentId);
+        tenantScope.requireAccessToDocument(document);
+        return versionRepository.findTopByDocumentOrderByVersionNumberDesc(document)
+                .map(DocumentVersion::getExtractedText)
+                .filter(text -> text != null && !text.isBlank())
+                .orElseThrow(() -> new BusinessException(
+                        "O documento nao possui texto extraido para edicao por IA."));
     }
 
     private void validateMultipartSignature(DocumentKind kind, String documentName, MultipartFile file) {

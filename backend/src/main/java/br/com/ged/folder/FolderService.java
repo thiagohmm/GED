@@ -178,6 +178,9 @@ public class FolderService {
     public void delete(Long id) {
         Folder folder = findById(id);
         tenantScope.requireAccessToFolder(folder);
+        if (folder.getParent() == null) {
+            roleChecker.requireAny(ROOT_MANAGER_ROLES);
+        }
         if (folderRepository.existsByParentId(id)) {
             throw new ConflictException("A pasta possui subpastas. Exclua as subpastas primeiro.");
         }

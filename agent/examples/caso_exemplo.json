@@ -1,0 +1,140 @@
+{
+  "vara": 100,
+  "cidade_comarca": "São Paulo - SP",
+  "reclamante": {
+    "nome": "PAMELA DE LIMA FERNANDES",
+    "nacionalidade": "brasileira",
+    "estado_civil": "solteira",
+    "rg": "48.683.187-5",
+    "cpf": "432.540.308-69",
+    "endereco": {
+      "logradouro": "R. Leopoldo Delisle, 24 - Jardim São Vicente, 70",
+      "cidade": "São Paulo",
+      "uf": "SP",
+      "cep": "08245-510"
+    },
+    "email": "Giovanni.cmm@hotmail.com",
+    "telefone": "(11) 97975-3127"
+  },
+  "advogado": {
+    "nome": "GIOVANNI CÉSAR MARQUEZ MILEO",
+    "oab": "298.329",
+    "oab_uf": "SP",
+    "email": "Giovanni.cmm@hotmail.com",
+    "telefone": "(11) 97975-3127"
+  },
+  "reclamada": {
+    "razao_social": "APOIO FACILITIES ADMINISTRACAO DE SERVIÇOS LTDA",
+    "cnpj": "30.658.633/003-14",
+    "endereco": {
+      "logradouro": "Avenida irerê, nº 1892, Planalto Paulista",
+      "cidade": "São Paulo",
+      "uf": "SP",
+      "cep": "04064-004"
+    }
+  },
+  "rito": "sumarissimo",
+  "juizo_100_digital": true,
+  "gratuidade_justica": true,
+  "expedicao_oficios": ["DRT", "INSS", "SRF", "CEF"],
+  "emprego": {
+    "admissao": "2025-07-18",
+    "demissao": null,
+    "contrato_em_aberto": true,
+    "funcao": "Auxiliar de Limpeza",
+    "atividades": "limpeza e conservação de áreas internas e externas (salas, banheiros, corredores, escritórios, áreas comuns etc)",
+    "ultimo_salario": 1717.20,
+    "jornada_contratual": "7 horas diárias e 42 horas semanais",
+    "escala": "escala 6x1, de segunda-feira a domingo, com jornadas variáveis das 07h00 às 15h00, das 10h00 às 22h00 ou das 22h00 às 07h00",
+    "intervalo_concedido": "no máximo 20 minutos"
+  },
+  "teses": [
+    {
+      "tipo": "rescisao_indireta",
+      "titulo": "DO PEDIDO DE RESCISÃO INDIRETA",
+      "narrativa": "No curso do pacto laboral a reclamante engravidou (fato comunicado à reclamada) e passou a sofrer tratamento discriminatório, abusivo e reiterado: (i) controle excessivo, rigoroso e vexatório do tempo de uso do banheiro, mesmo ciente da condição gestacional, com enjoos e mal-estares frequentes; (ii) supressão do intervalo intrajornada; (iii) comparações constrangedoras da supervisora entre a gestação da reclamante e a de outras empregadas; (iv) ameaças veladas de justa causa e imposição de suspensão disciplinar por apresentação de atestados médicos legítimos; (v) não pagamento de horas extras; (vi) humilhações constantes e tratamento desrespeitoso (assédio moral). Agravou-se com inadimplemento de dois meses consecutivos de salários, sob alegação ilegal de que a autora 'deveria' valores à empresa em razão de atestado médico. Verbas rescisórias devidas: saldo de salário, aviso prévio indenizado, 13º proporcional, férias vencidas e proporcionais + 1/3, multa 40% FGTS, liberação das guias de FGTS e habilitação no seguro-desemprego (ou indenização substitutiva, Súmula 389, II, do TST).",
+      "fundamentos": [
+        { "descricao": "Artigo 483 da CLT, alíneas b, c, d e e" },
+        { "descricao": "Artigo 157 da CLT" },
+        { "descricao": "Artigo 7º, inciso XXII, da Constituição Federal" },
+        { "descricao": "Súmula nº 389, inciso II, do TST" }
+      ]
+    },
+    {
+      "tipo": "multa_art_477",
+      "titulo": "DA MULTA DO ARTIGO 477 DA CLT",
+      "narrativa": "O reconhecimento da rescisão indireta em juízo não impede a aplicação da multa do artigo 477, §8º, da CLT.",
+      "fundamentos": [
+        {
+          "descricao": "Artigo 477, §8º, da CLT",
+          "citacao": "O reconhecimento da rescisão indireta do contrato de trabalho em juízo não afasta a incidência da multa do artigo 477, §8º, da CLT.",
+          "referencia": "Processo: RAg-0000367-98.2023.5.17.0008"
+        }
+      ]
+    },
+    {
+      "tipo": "multa_art_467",
+      "titulo": "DA MULTA DO ARTIGO 467 DA CLT",
+      "narrativa": "Ausente o pagamento das verbas rescisórias incontroversas no ato da primeira audiência, requer-se a multa de 50% sobre as verbas rescisórias reconhecidas como devidas."
+    },
+    {
+      "tipo": "estabilidade_gestante",
+      "titulo": "DA ESTABILIDADE PROVISÓRIA DA GESTANTE",
+      "narrativa": "Exame de ultrassonografia obstétrica datado de 15/12/2025 (anexo) diagnosticou gestação de 23 semanas e 6 dias, com concepção por volta de 15/07/2025 (anterior à admissão de 18/07/2025). Data provável do parto: 21/04/2026. Mesmo diante da confirmação da gravidez, a reclamada adotou práticas discriminatórias, culminando em ruptura contratual por justa causa patronal. O término do período de estabilidade se dá em 20/09/2026, perfazendo 9 meses de estabilidade frustrada, com direito à indenização substitutiva.",
+      "fundamentos": [
+        { "descricao": "Artigo 10, inciso II, alínea b, do ADCT", "citacao": "Art. 10. Até que seja promulgada a lei complementar a que se refere o art. 7º, I, da Constituição: II - fica vedada a dispensa arbitrária ou sem justa causa: b) da empregada gestante, desde a confirmação da gravidez até cinco meses após o parto." },
+        { "descricao": "Súmula 244 do TST, item III", "citacao": "A empregada gestante tem direito à estabilidade provisória prevista no art. 10, II, 'b', do ADCT, mesmo na hipótese de admissão mediante contrato por tempo determinado, bem como quando ocorrer a rescisão indireta do contrato de trabalho." }
+      ]
+    },
+    {
+      "tipo": "horas_extras",
+      "titulo": "DAS HORAS EXTRAS E REFLEXOS",
+      "narrativa": "Contratada para 7 horas diárias e 42 semanais, laborou em escala 6x1 com jornadas variáveis (07h-15h, 10h-22h, 22h-07h) e intervalo de apenas 20 minutos, sempre recebendo incorretamente pelo trabalho extraordinário. A jornada extrapolava o módulo diário e o semanal. Não lhe era permitido anotar a totalidade da jornada; impugnam-se eventuais registros de presença; caso os cartões não sejam juntados, sejam britânicos ou apócrifos, requer a aplicação da Súmula 338 do TST. Horas extras com adicional de 50% e reflexos em férias + 1/3, 13º, DSR, aviso prévio e FGTS + indenização (Súmulas 45, 63 e 172 do TST).",
+      "fundamentos": [
+        { "descricao": "Súmula nº 338 do TST" },
+        { "descricao": "Súmulas 45, 63 e 172 do TST" }
+      ]
+    },
+    {
+      "tipo": "intervalo_intrajornada",
+      "titulo": "DO INTERVALO INTRAJORNADA",
+      "narrativa": "Jamais gozou do intervalo regular: embora trabalhasse jornada superior a 6 horas, desfrutava apenas de 20 minutos para refeição e descanso. Faz jus ao pagamento de 40 minutos por dia, com adicional de 50%."
+    },
+    {
+      "tipo": "danos_morais",
+      "titulo": "DOS DANOS MORAIS",
+      "narrativa": "Exposição reiterada a situações humilhantes: ameaças constantes de demissão por justa causa sem motivo, constrangimentos públicos perante os colegas pela supervisora, chamados aos gritos, xingamentos e palavras de baixo calão, além das condutas patronais atentatórias à sua dignidade e saúde em razão do estado gestacional (controle vexatório do banheiro, privação do intervalo em retaliação, comparações indevidas, ameaças de justa causa). Estado de angústia, humilhação e sofrimento psicológico. Doutrina: BELMONTE, Alexandre Agra. Instituições Civis no Direito do Trabalho, 3ª ed., Renovar, 2004: 'A função social da propriedade está na sua aptidão para, com respeito ao direito alheio, satisfazer necessidades e proporcionar utilidades que possam concorrer para o bem comum.'",
+      "fundamentos": [
+        { "descricao": "Artigo 5º, inciso X, da Constituição Federal" },
+        { "descricao": "Artigo 1º, inciso III, da Constituição Federal (dignidade da pessoa humana)" },
+        { "descricao": "Artigos 186 e 187 do Código Civil (ato ilícito e abuso de direito)" }
+      ]
+    },
+    {
+      "tipo": "irrf_mes_a_mes",
+      "titulo": "DO IRRF / MÊS A MÊS / INDENIZAÇÃO",
+      "narrativa": "Requer o critério mês a mês para o IRRF; não sendo esse o entendimento, requer o pagamento pela reclamada (quem deu causa) da diferença entre o desconto e o valor mensal a ser pago à reclamante como indenização, na forma do artigo 186 do CCB, aplicável subsidiariamente."
+    }
+  ],
+  "pedidos": [
+    { "valor": 15819.71, "descricao": "Rescisão indireta: saldo de salário (R$ 1.717,20); aviso-prévio indenizado (R$ 1.717,20); férias proporcionais + 1/3 (R$ 1.986,22); 13º proporcional (R$ 828,62); FGTS sobre verbas rescisórias (R$ 490,34); multa 40% (R$ 196,13); liberação do FGTS e seguro-desemprego, subsidiariamente indenização substitutiva proporcional a 5 parcelas (R$ 8.884,00)" },
+    { "valor": 20190.84, "descricao": "Estabilidade provisória da gestante: indenização substitutiva — 9 salários (R$ 15.454,80); 13º proporcional (R$ 1.287,90); férias + 1/3 (R$ 1.717,20); FGTS 8% (R$ 1.236,38); multa 40% FGTS (R$ 494,55)" },
+    { "valor": 1717.20, "descricao": "Multa do artigo 477 da CLT" },
+    { "valor": 6443.90, "descricao": "Multa do artigo 467 da CLT" },
+    { "valor": 5558.85, "descricao": "Horas extras (R$ 4.254,84) e reflexos: férias + 1/3 (R$ 655,00); 13º (R$ 230,36); saldo de salário (R$ 123,32); aviso prévio (R$ 90,80); FGTS + multa 40% (R$ 204,53)" },
+    { "valor": 3607.00, "descricao": "Supressão do intervalo intrajornada durante toda a vigência do contrato" },
+    { "valor": 10000.00, "descricao": "Danos morais" },
+    { "valor": 149.90, "descricao": "Juros moratórios e correção monetária, desde a época própria e sobre o principal corrigido" }
+  ],
+  "valor_causa": 63487.40,
+  "local_assinatura": "São Paulo",
+  "data": "2026-01-18",
+  "documentos_colacionados": [
+    "Carteira de Trabalho (CTPS)",
+    "Laudo de ultrassonografia obstétrica de 15/12/2025",
+    "Atestados médicos",
+    "Declaração de hipossuficiência",
+    "Procuração ad judicia"
+  ],
+  "observacoes": "Seguir rigorosamente o modelo do escritório (estrutura do inicial.docx). Rito sumaríssimo. Juízo 100% Digital."
+}

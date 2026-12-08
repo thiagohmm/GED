@@ -39,8 +39,9 @@ public class PetitionService {
 
     public DocumentResponse generate(PetitionRequests.GenerateRequest request, String username) {
         ensureEnabled();
+        Long officeId = resolveOfficeIdForFolder(request.folderId());
         GenerateResult result =
-                agentClient.generate(request.provider(), request.model(), request.caseData());
+                agentClient.generate(request.provider(), request.model(), request.caseData(), officeId);
         byte[] docx = decodeDocx(result.docxBase64());
         String documentName = ensureDocxExtension(request.name().strip());
         Long targetFolderId = resolveIniciaisFolder(request.folderId(), username);
@@ -57,10 +58,12 @@ public class PetitionService {
     public ChatResponse chat(Long documentId, PetitionRequests.ChatRequest request, String username) {
         ensureEnabled();
         String currentText = documentService.currentText(documentId);
+        Long officeId = documentService.officeIdOf(documentId);
         ChatResult result = agentClient.chat(
                 request.provider(), request.model(), currentText, request.instruction(),
                 request.history() == null ? List.of() : request.history()
-                        .stream().map(m -> new ChatMessageDto(m.role(), m.content())).toList());
+                        .stream().map(m -> new ChatMessageDto(m.role(), m.content())).toList(),
+                officeId);
         byte[] docx = decodeDocx(result.docxBase64());
 
         DocumentResponse document;
@@ -95,6 +98,21 @@ public class PetitionService {
                                     parent.getId(), "auto", true));
                     return saved.getId();
                 });
+    }
+
+    private Long resolveOfficeIdForFolder(Long folderId) {
+        if (folderId == null) {
+            return null;
+        }
+        return folderRepository.findById(folderId)
+                .map(folder -> {
+                    Folder root = folder;
+                    while (root.getParent() != null) {
+                        root = root.getParent();
+                    }
+                    return root.getProject() == null ? null : root.getProject().getOfficeId();
+                })
+                .orElse(null);
     }
 
     private void ensureEnabled() {

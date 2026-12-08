@@ -4,6 +4,7 @@ package br.com.ged.application.service.document;
 import br.com.ged.application.port.out.DocumentPort;
 import br.com.ged.application.port.out.DocumentStatusChangePort;
 import br.com.ged.application.port.out.DocumentVersionPort;
+import br.com.ged.application.port.out.PetitionAgentPort;
 import br.com.ged.application.port.out.StoragePort;
 import br.com.ged.domain.document.Document;
 import br.com.ged.domain.document.DocumentKind;
@@ -71,6 +72,7 @@ public class DocumentService {
     private final DocumentStatusChangePort statusChangeRepository;
     private final TenantScope tenantScope;
     private final AuditEventService auditEventService;
+    private final PetitionAgentPort petitionAgentPort;
 
     public DocumentService(DocumentPort documentRepository,
                            DocumentVersionPort versionRepository,
@@ -84,6 +86,25 @@ public class DocumentService {
                            DocumentStatusChangePort statusChangeRepository,
                            TenantScope tenantScope,
                            AuditEventService auditEventService) {
+        this(documentRepository, versionRepository, folderService, storageService, textExtractors,
+                diffCalculator, objectMapper, searchGateway, reviewRepository, statusChangeRepository,
+                tenantScope, auditEventService, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public DocumentService(DocumentPort documentRepository,
+                           DocumentVersionPort versionRepository,
+                           FolderService folderService,
+                           StoragePort storageService,
+                           List<TextExtractorPort> textExtractors,
+                           DiffCalculator diffCalculator,
+                           ObjectMapper objectMapper,
+                           SearchPort searchGateway,
+                           ReviewPort reviewRepository,
+                           DocumentStatusChangePort statusChangeRepository,
+                           TenantScope tenantScope,
+                           AuditEventService auditEventService,
+                           PetitionAgentPort petitionAgentPort) {
         this.documentRepository = documentRepository;
         this.versionRepository = versionRepository;
         this.folderService = folderService;
@@ -96,6 +117,7 @@ public class DocumentService {
         this.statusChangeRepository = statusChangeRepository;
         this.tenantScope = tenantScope;
         this.auditEventService = auditEventService;
+        this.petitionAgentPort = petitionAgentPort;
     }
 
     @Transactional
@@ -214,6 +236,9 @@ public class DocumentService {
         documentRepository.flush();
 
         searchGateway.deleteVersions(documentId);
+        if (petitionAgentPort != null) {
+            petitionAgentPort.deleteDocumentChunks(documentId);
+        }
         runAfterCommit(() -> {
             storageService.deleteDocumentDirectory(documentId);
             auditEventService.record("DOCUMENT_DELETE", "DOCUMENT", String.valueOf(documentId),
@@ -315,6 +340,7 @@ public class DocumentService {
         }
         document.getVersions().add(version);
         searchGateway.indexVersion(version, folderPathOf(document));
+        indexForRag(document, version);
     }
 
     @Transactional
@@ -352,6 +378,7 @@ public class DocumentService {
         document.setCurrentVersion(versionNumber);
         supersedePendingReview(document, versionNumber, username);
         searchGateway.indexVersion(version, folderPathOf(document));
+        indexForRag(document, version);
         return DocumentResponse.from(document);
     }
 
@@ -383,7 +410,36 @@ public class DocumentService {
         document.getVersions().add(version);
         document.setCurrentVersion(1);
         searchGateway.indexVersion(version, folderPathOf(document));
+        indexForRag(document, version);
         return DocumentResponse.from(document);
+    }
+
+    @Transactional(readOnly = true)
+    public Long officeIdOf(Long documentId) {
+        Document document = findById(documentId);
+        tenantScope.requireAccessToDocument(document);
+        return officeIdOf(document);
+    }
+
+    private void indexForRag(Document document, DocumentVersion version) {
+        if (petitionAgentPort == null || version.getExtractedText() == null || version.getExtractedText().isBlank()) {
+            return;
+        }
+        petitionAgentPort.indexDocumentVersion(
+                officeIdOf(document), document.getId(), version.getId(),
+                document.getName(), version.getExtractedText());
+    }
+
+    private Long officeIdOf(Document document) {
+        Folder folder = document.getFolder();
+        if (folder == null) {
+            return null;
+        }
+        Folder root = folder;
+        while (root.getParent() != null) {
+            root = root.getParent();
+        }
+        return root.getProject() == null ? null : root.getProject().getOfficeId();
     }
 
     @Transactional(readOnly = true)

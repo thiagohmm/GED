@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     container_name: ged-postgres
     environment:
       POSTGRES_DB: ged
@@ -43,12 +43,28 @@ services:
   agent:
     build: ./agent
     container_name: ged-agent
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       AGENT_SHARED_SECRET: ${GED_PETITION_SHARED_SECRET:-}
+      DATABASE_URL: postgresql://ged:${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}@postgres:5432/ged
+      RAG_ENABLED: ${RAG_ENABLED:-true}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-auto}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      RAG_TOP_K: ${RAG_TOP_K:-5}
+      RAG_MIN_SCORE: ${RAG_MIN_SCORE:-0.45}
+      MCP_ENABLED: ${MCP_ENABLED:-true}
+      MCP_LEGAL_TRANSPORT: ${MCP_LEGAL_TRANSPORT:-rest}
+      MCP_LEGAL_URL: ${MCP_LEGAL_URL:-https://api.mcp.ai/api/legal}
+      MCP_LEGAL_TOKEN: ${MCP_LEGAL_TOKEN:-}
+      MCP_LEGAL_COMMAND: ${MCP_LEGAL_COMMAND:-}
+      MCP_LEGAL_ARGS: ${MCP_LEGAL_ARGS:-}
+      MCP_MAX_TOOL_ROUNDS: ${MCP_MAX_TOOL_ROUNDS:-6}
     ports:
       - "127.0.0.1:8000:8000"
 

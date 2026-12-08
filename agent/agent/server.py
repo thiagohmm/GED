@@ -1,9 +1,11 @@
 """Servidor HTTP do agente (FastAPI) usado pelo backend GED.
 
 Endpoints:
-    GET  /health            -> {status, providers_ok}
-    POST /generate          -> gera a inicial a partir do JSON do caso
-    POST /chat              -> aplica uma instrução de correção sobre o texto atual
+    GET    /health                  -> {status, providers, rag, mcp}
+    POST   /generate                -> gera a inicial a partir do JSON do caso (com RAG + MCP)
+    POST   /chat                    -> aplica uma instrução de correção sobre o texto atual (com RAG + MCP)
+    POST   /rag/index               -> indexa versão de documento no pgvector
+    DELETE /rag/documents/{doc_id}  -> remove chunks vetoriais de um documento
 
 Segurança: se a env AGENT_SHARED_SECRET estiver definida, toda requisição deve
 trazer o header X-Agent-Token com o mesmo valor (o backend GED faz isso via
@@ -23,15 +25,24 @@ import re
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
-from .generator import limpar_resposta, render_docx
+from . import rag
+from .generator import limpar_resposta
+from .mcp_client import legal_mcp_client
 from .models import Caso
 from .prompt import CHAT_SYSTEM_PROMPT, SYSTEM_PROMPT, build_chat_prompt, build_user_prompt
 from .providers import API_KEY_ENV, PROVIDERS, LLMError, get_provider
 
-app = FastAPI(title="GED — Agente de Petição Inicial", version="1.0.0")
+app = FastAPI(title="GED — Agente de Petição Inicial", version="2.0.0")
 
 SHARED_SECRET = os.environ.get("AGENT_SHARED_SECRET", "")
 DOCUMENT_SEPARATOR = "===DOCUMENTO==="
+
+
+def _max_tool_rounds() -> int:
+    try:
+        return max(1, int(os.environ.get("MCP_MAX_TOOL_ROUNDS", "6")))
+    except ValueError:
+        return 6
 
 
 class GenerateRequest(BaseModel):
@@ -39,6 +50,9 @@ class GenerateRequest(BaseModel):
     provider: str
     model: str | None = None
     temperature: float = 0.2
+    office_id: int | None = None
+    use_rag: bool = True
+    use_mcp: bool = True
 
 
 class ChatMessage(BaseModel):
@@ -53,10 +67,22 @@ class ChatRequest(BaseModel):
     provider: str
     model: str | None = None
     temperature: float = 0.2
+    office_id: int | None = None
+    use_rag: bool = True
+    use_mcp: bool = True
+
+
+class RagIndexRequest(BaseModel):
+    office_id: int
+    document_id: int
+    document_version_id: int
+    document_name: str
+    extracted_text: str
 
 
 def _check_token(token: str | None) -> None:
-    if SHARED_SECRET and token != SHARED_SECRET:
+    secret = os.environ.get("AGENT_SHARED_SECRET", SHARED_SECRET)
+    if secret and token != secret:
         raise HTTPException(status_code=401, detail="Token do agente invalido.")
 
 
@@ -97,6 +123,13 @@ def _parse_chat_response(texto: str) -> tuple[str, str]:
     return resumo, match.group(2).strip()
 
 
+def _build_case_rag_query(caso: Caso) -> str:
+    parts = [f"{t.titulo}: {t.narrativa[:300]}" for t in caso.teses]
+    if caso.observacoes:
+        parts.append(caso.observacoes[:200])
+    return "\n".join(parts)
+
+
 @app.get("/health")
 def health() -> dict:
     return {
@@ -104,7 +137,35 @@ def health() -> dict:
         "providers": {
             name: bool(os.environ.get(API_KEY_ENV[name])) for name in PROVIDERS
         },
+        "rag": rag.health_info(),
+        "mcp": legal_mcp_client.health_info(),
     }
+
+
+@app.post("/rag/index")
+def rag_index(req: RagIndexRequest, x_agent_token: str | None = Header(default=None)) -> dict:
+    _check_token(x_agent_token)
+    try:
+        count = rag.index_document_version(
+            office_id=req.office_id,
+            document_id=req.document_id,
+            document_version_id=req.document_version_id,
+            document_name=req.document_name,
+            extracted_text=req.extracted_text,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao indexar documento no pgvector: {exc}") from exc
+    return {"document_id": req.document_id, "chunks_indexed": count}
+
+
+@app.delete("/rag/documents/{document_id}")
+def rag_delete(document_id: int, x_agent_token: str | None = Header(default=None)) -> dict:
+    _check_token(x_agent_token)
+    try:
+        removed = rag.delete_document_chunks(document_id)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao remover chunks no pgvector: {exc}") from exc
+    return {"document_id": document_id, "chunks_removed": removed}
 
 
 @app.post("/generate")
@@ -118,14 +179,36 @@ def generate(req: GenerateRequest, x_agent_token: str | None = Header(default=No
         provider = get_provider(req.provider, model=req.model, temperature=req.temperature)
     except LLMError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    rag_hits = (
+        rag.search_similar(_build_case_rag_query(caso), office_id=req.office_id)
+        if req.use_rag and req.office_id is not None
+        else []
+    )
+    user_prompt = build_user_prompt(caso, rag_context=rag_hits)
+    mcp_tools = legal_mcp_client.list_tools_sync() if req.use_mcp else []
+
     try:
-        texto = limpar_resposta(provider.chat(SYSTEM_PROMPT, build_user_prompt(caso)))
+        raw_text, tools_used = provider.chat_with_tools(
+            SYSTEM_PROMPT,
+            user_prompt,
+            mcp_tools,
+            legal_mcp_client.call_tool_sync,
+            max_rounds=_max_tool_rounds(),
+        )
+        texto = limpar_resposta(raw_text)
     except LLMError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     if not texto:
         raise HTTPException(status_code=502, detail="O modelo retornou resposta vazia.")
-    return {"text": texto, "docx_base64": _docx_base64(texto), "provider": provider.name,
-            "model": provider.model}
+    return {
+        "text": texto,
+        "docx_base64": _docx_base64(texto),
+        "provider": provider.name,
+        "model": provider.model,
+        "rag_chunks_used": len(rag_hits),
+        "mcp_tools_used": tools_used,
+    }
 
 
 @app.post("/chat")
@@ -135,14 +218,35 @@ def chat(req: ChatRequest, x_agent_token: str | None = Header(default=None)) -> 
         provider = get_provider(req.provider, model=req.model, temperature=req.temperature)
     except LLMError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    rag_hits = (
+        rag.search_similar(req.instruction, office_id=req.office_id)
+        if req.use_rag and req.office_id is not None
+        else []
+    )
     history = [m.model_dump() for m in req.history[-8:]]
-    prompt = build_chat_prompt(req.current_text, req.instruction, history)
+    prompt = build_chat_prompt(req.current_text, req.instruction, history, rag_context=rag_hits)
+    mcp_tools = legal_mcp_client.list_tools_sync() if req.use_mcp else []
+
     try:
-        raw = provider.chat(CHAT_SYSTEM_PROMPT, prompt)
+        raw, tools_used = provider.chat_with_tools(
+            CHAT_SYSTEM_PROMPT,
+            prompt,
+            mcp_tools,
+            legal_mcp_client.call_tool_sync,
+            max_rounds=_max_tool_rounds(),
+        )
     except LLMError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     resumo, texto = _parse_chat_response(limpar_resposta(raw))
     if not texto:
         raise HTTPException(status_code=502, detail="O modelo retornou resposta vazia.")
-    return {"reply": resumo, "text": texto, "docx_base64": _docx_base64(texto),
-            "provider": provider.name, "model": provider.model}
+    return {
+        "reply": resumo,
+        "text": texto,
+        "docx_base64": _docx_base64(texto),
+        "provider": provider.name,
+        "model": provider.model,
+        "rag_chunks_used": len(rag_hits),
+        "mcp_tools_used": tools_used,
+    }

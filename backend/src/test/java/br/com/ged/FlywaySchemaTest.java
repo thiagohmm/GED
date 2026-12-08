@@ -10,6 +10,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -39,7 +40,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class FlywaySchemaTest {
 
     @Container
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
+    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(
+            DockerImageName.parse("pgvector/pgvector:pg16").asCompatibleSubstituteFor("postgres"));
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
@@ -75,6 +77,11 @@ class FlywaySchemaTest {
                 "SELECT version, success FROM flyway_schema_history WHERE version = '2'");
         assertEquals("2", rowV2.get("version"));
         assertEquals(1, ((Number) rowV2.get("success")).intValue());
+
+        Map<String, Object> rowV3 = jdbc.queryForMap(
+                "SELECT version, success FROM flyway_schema_history WHERE version = '3'");
+        assertEquals("3", rowV3.get("version"));
+        assertEquals(1, ((Number) rowV3.get("success")).intValue());
     }
 
     @Test
@@ -85,8 +92,12 @@ class FlywaySchemaTest {
         assertTrue(tableExists("folders"));
         assertTrue(tableExists("documents"));
         assertTrue(tableExists("document_versions"));
+        assertTrue(tableExists("document_chunks"));
         assertTrue(tableExists("reviews"));
         assertTrue(tableExists("audit_events"));
+        Long vectorExt = jdbc.queryForObject(
+                "SELECT count(*) FROM pg_extension WHERE extname = 'vector'", Long.class);
+        assertEquals(1L, vectorExt);
         assertNotNull(jdbc.queryForObject(
                 "SELECT count(*) FROM information_schema.columns WHERE table_name = 'users' AND column_name = 'office_id'",
                 Long.class));

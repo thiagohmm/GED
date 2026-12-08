@@ -8,8 +8,10 @@ O prompt de sistema ensina o LLM a redigir a inicial no MESMO modelo do
 from __future__ import annotations
 
 import json
+from typing import TYPE_CHECKING
 
-from .models import Caso
+if TYPE_CHECKING:
+    from .models import Caso
 
 SYSTEM_PROMPT = """\
 Você é um advogado trabalhista sênior brasileiro e redige petições iniciais
@@ -79,6 +81,14 @@ ESTRUTURA OBRIGATÓRIA DA PEÇA (idêntica ao modelo do escritório):
 REGRAS DE REDAÇÃO:
 - Use os dados EXATAMENTE como fornecidos no JSON. Nunca invente fatos, datas,
   valores ou nomes. Se um dado necessário faltar, escreva "[A COMPLETAR: ...]".
+- Se houver ferramentas jurídicas externas (MCP Jusbrasil / Legal MCP) disponíveis,
+  você pode consultá-las para verificar dados cadastrais da reclamada (CNPJ/QSA),
+  processos públicos ou jurisprudência real pertinente às teses. NUNCA invente
+  números de processos, acórdãos ou súmulas que não tenham sido fornecidos no caso
+  ou retornados por uma ferramenta.
+- Se forem fornecidos trechos do acervo do escritório (RAG), use-os apenas como
+  referência de estilo, teses e fundamentação — mantendo estritamente os dados
+  fáticos do caso atual.
 - Valores em formato brasileiro: R$ 1.717,20 (ponto de milhar, vírgula decimal).
 - Valores totais por extenso entre parênteses na primeira menção (ex.:
   "R$ 1.717,20 (um mil, setecentos e dezessete reais e vinte centavos)").
@@ -103,6 +113,8 @@ REGRAS INEGOCIAVEIS:
   no fechamento (somando os pedidos, com valor por extenso correto).
 - Nunca invente fatos, datas ou nomes. Se a instrucao for ambigua demais para
   aplicar com seguranca, explique no RESUMO e devolva o texto inalterado.
+- Se o advogado pedir pesquisa de jurisprudencia, dados de CNPJ ou processos e
+  houver ferramentas MCP juridicas disponiveis, consulte-as antes de redigir.
 - Nao use markdown.
 
 FORMATO DE RESPOSTA OBRIGATORIO (exatamente assim):
@@ -112,7 +124,27 @@ RESUMO: <no maximo 2 frases dizendo o que foi alterado>
 """
 
 
-def build_chat_prompt(current_text: str, instruction: str, history: list[dict] | None = None) -> str:
+def _format_rag_context(rag_context: list[dict] | None) -> str:
+    if not rag_context:
+        return ""
+    blocks = []
+    for idx, item in enumerate(rag_context, start=1):
+        name = item.get("document_name", "Documento do escritório")
+        score = item.get("score")
+        header = f"[Trecho {idx} — {name}" + (f" | similaridade {score:.2f}]" if isinstance(score, (int, float)) else "]")
+        blocks.append(f"{header}\n{item.get('content', '').strip()}")
+    return (
+        "PRECEDENTES E MODELOS DO ACERVO DO ESCRITÓRIO (RAG — use apenas como referência de estilo/tese):\n"
+        + "\n\n".join(blocks)
+    )
+
+
+def build_chat_prompt(
+    current_text: str,
+    instruction: str,
+    history: list[dict] | None = None,
+    rag_context: list[dict] | None = None,
+) -> str:
     parts = []
     if history:
         transcript = "\n".join(
@@ -120,6 +152,9 @@ def build_chat_prompt(current_text: str, instruction: str, history: list[dict] |
             for m in history
         )
         parts.append("HISTORICO DA CONVERSA:\n" + transcript)
+    rag_block = _format_rag_context(rag_context)
+    if rag_block:
+        parts.append(rag_block)
     parts.append("TEXTO ATUAL DA PETICAO:\n" + current_text)
     parts.append("INSTRUCAO DE CORRECAO:\n" + instruction)
     parts.append(
@@ -128,11 +163,17 @@ def build_chat_prompt(current_text: str, instruction: str, history: list[dict] |
     return "\n\n".join(parts)
 
 
-def build_user_prompt(caso: Caso) -> str:
+def build_user_prompt(caso: Caso, rag_context: list[dict] | None = None) -> str:
     payload = caso.model_dump(mode="json", exclude_none=True)
-    return (
+    parts = [
         "DADOS DO CASO (JSON):\n"
         + json.dumps(payload, ensure_ascii=False, indent=2, default=str)
-        + "\n\nGere a petição inicial completa seguindo exatamente a estrutura "
+    ]
+    rag_block = _format_rag_context(rag_context)
+    if rag_block:
+        parts.append(rag_block)
+    parts.append(
+        "Gere a petição inicial completa seguindo exatamente a estrutura "
         "e as regras do modelo do escritório."
     )
+    return "\n\n".join(parts)

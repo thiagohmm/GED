@@ -46,18 +46,21 @@ public class PetitionAgentClient implements PetitionAgentPort {
     }
 
     @Override
-    public GenerateResult generate(String provider, String model, Map<String, Object> caseData) {
+    public GenerateResult generate(String provider, String model, Map<String, Object> caseData, Long officeId) {
         validateProvider(provider);
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("case", caseData);
         body.put("provider", provider);
         body.put("model", model == null ? "" : model);
+        if (officeId != null) {
+            body.put("office_id", officeId);
+        }
         return post("/generate", body, GenerateResult.class);
     }
 
     @Override
     public ChatResult chat(String provider, String model, String currentText,
-                           String instruction, List<ChatMessageDto> history) {
+                           String instruction, List<ChatMessageDto> history, Long officeId) {
         validateProvider(provider);
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("current_text", currentText);
@@ -65,7 +68,73 @@ public class PetitionAgentClient implements PetitionAgentPort {
         body.put("history", history == null ? List.of() : history);
         body.put("provider", provider);
         body.put("model", model == null ? "" : model);
+        if (officeId != null) {
+            body.put("office_id", officeId);
+        }
         return post("/chat", body, ChatResult.class);
+    }
+
+    @Override
+    public void indexDocumentVersion(Long officeId, Long documentId, Long versionId,
+                                     String documentName, String extractedText) {
+        if (!properties.enabled() || officeId == null || documentId == null || versionId == null
+                || extractedText == null || extractedText.isBlank()) {
+            return;
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("office_id", officeId);
+        body.put("document_id", documentId);
+        body.put("document_version_id", versionId);
+        body.put("document_name", documentName == null ? "" : documentName);
+        body.put("extracted_text", extractedText);
+        runAfterCommit(() -> {
+            try {
+                RestClient.RequestBodySpec request = restClient.post()
+                        .uri("/rag/index")
+                        .contentType(MediaType.APPLICATION_JSON);
+                if (!properties.sharedSecret().isBlank()) {
+                    request.header("X-Agent-Token", properties.sharedSecret());
+                }
+                request.body(body).retrieve().toBodilessEntity();
+            } catch (RestClientException exception) {
+                log.warn("Falha ao indexar versao {} do documento {} no pgvector: {}",
+                        versionId, documentId, exception.getMessage());
+            }
+        });
+    }
+
+    @Override
+    public void deleteDocumentChunks(Long documentId) {
+        if (!properties.enabled() || documentId == null) {
+            return;
+        }
+        runAfterCommit(() -> {
+            try {
+                RestClient.RequestHeadersSpec<?> request = restClient.delete()
+                        .uri("/rag/documents/{id}", documentId);
+                if (!properties.sharedSecret().isBlank()) {
+                    request.header("X-Agent-Token", properties.sharedSecret());
+                }
+                request.retrieve().toBodilessEntity();
+            } catch (RestClientException exception) {
+                log.warn("Falha ao remover chunks vetoriais do documento {}: {}",
+                        documentId, exception.getMessage());
+            }
+        });
+    }
+
+    private void runAfterCommit(Runnable action) {
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            action.run();
+                        }
+                    });
+        } else {
+            action.run();
+        }
     }
 
     private void validateProvider(String provider) {
